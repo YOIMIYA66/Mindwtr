@@ -14,6 +14,7 @@ import {
   Bell,
   Database,
   Info,
+  Kanban,
   Layers,
   Link2,
   ListChecks,
@@ -53,6 +54,7 @@ import {
 import { LIST_END_GAP } from "./list/list-toolbar";
 import { SettingsUpdateModal } from "./settings/SettingsUpdateModal";
 import { SettingsSidebar } from "./settings/SettingsSidebar";
+import { getBoardText } from "../../lib/board-columns-i18n";
 
 
 import { SettingsMainPage } from "./settings/SettingsMainPage";
@@ -78,6 +80,7 @@ import type { FeedbackSubmitInput } from "./settings/SettingsFeedbackModal";
 export type SettingsPage =
   | "main"
   | "gtd"
+  | "board"
   | "manage"
   | "notifications"
   | "sync"
@@ -95,6 +98,13 @@ const SettingsGtdPage = lazy(
   wrapSettingsOpenImport("page-chunk:gtd", () =>
     import("./settings/SettingsGtdPage").then((m) => ({
       default: m.SettingsGtdPage,
+    })),
+  ),
+);
+const SettingsBoardPage = lazy(
+  wrapSettingsOpenImport("page-chunk:board", () =>
+    import("./settings/SettingsBoardPage").then((m) => ({
+      default: m.SettingsBoardPage,
     })),
   ),
 );
@@ -479,6 +489,11 @@ export function SettingsView({ initialPage, onboardingHintPage, onResumeOnboardi
         label: t.gtd,
       },
       {
+        id: "board",
+        icon: Kanban,
+        label: getBoardText(language, "settings.title"),
+      },
+      {
         id: "manage",
         icon: Layers,
         label: t.manage,
@@ -584,6 +599,10 @@ export function SettingsView({ initialPage, onboardingHintPage, onResumeOnboardi
           areas={areas}
         />
       );
+    }
+
+    if (page === "board") {
+      return <SettingsBoardPage />;
     }
 
     if (page === "manage") {

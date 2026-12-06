@@ -6,6 +6,7 @@ import { BoardView } from './BoardView';
 import { LanguageProvider } from '../../contexts/language-context';
 import { useTaskStore, type AppData, type Area, type Project, type Task } from '@mindwtr/core';
 import { useUiStore } from '../../store/ui-store';
+import { useBoardColumnsStore } from '../../store/board-columns-store';
 import { expectScrolledEndGap } from '../../test/list-end-gap';
 
 const { dndSensorCalls } = vi.hoisted(() => ({
@@ -79,6 +80,7 @@ describe('BoardView', () => {
     beforeEach(() => {
         dndSensorCalls.length = 0;
         window.localStorage.clear();
+        useBoardColumnsStore.getState().restoreOfficial();
         setBoardStoreState({
             tasks: [],
             projects: [],
@@ -575,5 +577,63 @@ describe('BoardView', () => {
         const titles = getRenderedTaskTitles(column, ['Task Q', 'Task W', 'Task E', 'Task R']);
         expect(titles).toEqual(['Task R', 'Task E', 'Task W', 'Task Q']);
         expect(getByText('Ordering follows the selected sort. Switch to default sort to reorder cards.')).toBeInTheDocument();
+    });
+});
+
+describe('BoardView configurable columns', () => {
+    beforeEach(() => {
+        dndSensorCalls.length = 0;
+        window.localStorage.clear();
+        setBoardStoreState({
+            tasks: [],
+            projects: [],
+            areas: [],
+            settings: {},
+        });
+        useUiStore.setState({
+            boardFilters: { criteria: {} },
+        });
+    });
+
+    it('shows the recommended four columns and hides inbox', () => {
+        useBoardColumnsStore.getState().restoreRecommended();
+
+        const { getByRole, queryByRole } = renderWithProviders();
+
+        expect(queryByRole('heading', { name: /inbox/i })).not.toBeInTheDocument();
+        expect(getByRole('heading', { name: /backlog/i })).toBeInTheDocument();
+        expect(getByRole('heading', { name: /execution queue/i })).toBeInTheDocument();
+        expect(getByRole('heading', { name: /waiting \/ blocked/i })).toBeInTheDocument();
+        expect(getByRole('heading', { name: /^done/i })).toBeInTheDocument();
+    });
+
+    it('respects custom titles, colors and hidden columns', () => {
+        useBoardColumnsStore.getState().setConfig({
+            preset: 'custom',
+            columns: [
+                { status: 'next', title: 'My Queue', visible: true, color: '#123456' },
+                { status: 'done', title: '', visible: true, color: '' },
+                { status: 'someday', title: '', visible: false, color: '' },
+                { status: 'waiting', title: '', visible: false, color: '' },
+                { status: 'inbox', title: '', visible: false, color: '' },
+            ],
+        });
+
+        const { getByRole, queryByRole } = renderWithProviders();
+
+        expect(getByRole('heading', { name: /my queue/i })).toBeInTheDocument();
+        expect(queryByRole('heading', { name: /backlog/i })).not.toBeInTheDocument();
+        expect(queryByRole('heading', { name: /waiting/i })).not.toBeInTheDocument();
+        expect(queryByRole('heading', { name: /inbox/i })).not.toBeInTheDocument();
+    });
+
+    it('restores the official five columns', () => {
+        useBoardColumnsStore.getState().restoreRecommended();
+        useBoardColumnsStore.getState().restoreOfficial();
+
+        const { getByRole } = renderWithProviders();
+
+        expect(getByRole('heading', { name: /inbox/i })).toBeInTheDocument();
+        expect(getByRole('heading', { name: /next actions/i })).toBeInTheDocument();
     });
 });

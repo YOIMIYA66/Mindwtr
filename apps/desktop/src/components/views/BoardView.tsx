@@ -45,6 +45,13 @@ import { resolveNonDoneTaskSortBy } from '@mindwtr/core';
 import { BoardFiltersPanel } from './board/BoardFiltersPanel';
 import type { DesktopActiveFilterChip } from './list/FilterDisclosure';
 import { beginRendererActivity, recordRendererActivity } from '../../lib/renderer-navigation-diagnostics';
+import { useBoardColumnsStore } from '../../store/board-columns-store';
+import {
+    getVisibleBoardColumns,
+    type BoardColumnStatus,
+    type BoardColumnsConfig,
+} from '../../lib/board-columns';
+import { getBoardText, type BoardTextKey } from '../../lib/board-columns-i18n';
 
 const BOARD_VIEW_STATE_STORAGE_KEY = 'mindwtr:view:board:v1';
 
@@ -65,15 +72,31 @@ function sanitizeBoardViewState(value: unknown, fallback: BoardPersistedViewStat
     };
 }
 
-const COLUMN_STATUSES: TaskStatus[] = ['inbox', 'next', 'waiting', 'someday', 'done'];
+type BoardColumnView = { id: TaskStatus; label: string; color: string };
 
-const getColumns = (t: (key: string) => string): { id: TaskStatus; label: string }[] => [
-    { id: 'inbox', label: tFallback(t, 'list.inbox', 'Inbox') },
-    { id: 'next', label: t('list.next') },
-    { id: 'waiting', label: t('list.waiting') },
-    { id: 'someday', label: t('list.someday') },
-    { id: 'done', label: t('list.done') },
-];
+const OFFICIAL_COLUMN_LABEL_KEYS: Record<BoardColumnStatus, { key: string; fallback: string }> = {
+    inbox: { key: 'list.inbox', fallback: 'Inbox' },
+    next: { key: 'list.next', fallback: 'Next' },
+    waiting: { key: 'list.waiting', fallback: 'Waiting' },
+    someday: { key: 'list.someday', fallback: 'Someday' },
+    done: { key: 'list.done', fallback: 'Done' },
+};
+
+const getColumns = (
+    t: (key: string) => string,
+    language: string,
+    config: BoardColumnsConfig,
+): BoardColumnView[] =>
+    getVisibleBoardColumns(config).map((column) => {
+        const customTitle = column.title.trim();
+        const official = OFFICIAL_COLUMN_LABEL_KEYS[column.status];
+        const label = customTitle.length > 0
+            ? customTitle
+            : config.preset === 'official'
+                ? tFallback(t, official.key, official.fallback)
+                : getBoardText(language, `column.${column.status}` as BoardTextKey);
+        return { id: column.status as TaskStatus, label, color: column.color };
+    });
 
 const DUE_DATE_PRESETS = ['today', 'this_week', 'this_month', 'overdue', 'no_date'] as const;
 type DueDatePreset = (typeof DUE_DATE_PRESETS)[number];
@@ -96,6 +119,8 @@ function DroppableColumn({
     onQuickAdd,
     dragLabel,
     compact,
+    accentColor,
+    columnCount,
 }: {
     id: TaskStatus;
     label: string;
@@ -104,6 +129,8 @@ function DroppableColumn({
     onQuickAdd: (status: TaskStatus) => void;
     dragLabel: string;
     compact?: boolean;
+    accentColor?: string;
+    columnCount: number;
 }) {
     const { setNodeRef } = useDroppable({ id });
 
@@ -111,12 +138,15 @@ function DroppableColumn({
     const columnPadding = compact ? 'px-2 pt-2' : 'px-3 pt-3';
     const headerMargin = compact ? 'mb-3' : 'mb-4';
     const listSpacing = compact ? 'space-y-2' : 'space-y-3';
-    const columnMinWidth = compact ? 'min-w-[36ch]' : 'min-w-[40ch]';
+    const columnMinWidth = columnCount >= 4
+        ? (compact ? 'min-w-[26ch]' : 'min-w-[30ch]')
+        : (compact ? 'min-w-[36ch]' : 'min-w-[40ch]');
 
     return (
         <div
             ref={setNodeRef}
-            className={`flex flex-col h-full ${columnMinWidth} flex-1 bg-muted/20 rounded-xl border border-border/30 border-t-[3px] ${columnPadding} ${STATUS_BORDER[id]}`}
+            style={accentColor ? { borderTopColor: accentColor } : undefined}
+            className={`flex flex-col h-full ${columnMinWidth} flex-1 basis-0 bg-muted/20 rounded-xl border border-border/30 border-t-[3px] ${columnPadding} ${STATUS_BORDER[id]}`}
         >
             <h3 className={`font-semibold ${headerMargin} flex items-center justify-between text-sm`}>
                 {label}
@@ -224,7 +254,7 @@ export function BoardView() {
         }),
         shallow
     );
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const sortBy = resolveNonDoneTaskSortBy(settings?.taskSortBy, settings);
     const isDense = (settings?.appearance?.density ?? 'comfortable') !== 'comfortable';
 
@@ -241,7 +271,8 @@ export function BoardView() {
         sanitizeBoardViewState
     );
     const criteria = boardFilters.criteria;
-    const COLUMNS = getColumns(t);
+    const boardColumnsConfig = useBoardColumnsStore((state) => state.config);
+    const COLUMNS = React.useMemo(() => getColumns(t, language, boardColumnsConfig), [t, language, boardColumnsConfig]);
     const hasFilters = hasActiveFilterCriteria(criteria);
     const hasSearch = searchQuery.trim().length > 0;
     const hasBoardFilters = hasFilters || hasSearch;
@@ -416,14 +447,14 @@ export function BoardView() {
     }, [computeSequential, filteredTasks, sequencing, sequentialProjectFirstTasks, sortBy, sortByProjectOrder]);
 
     const columnIdSet = React.useMemo(
-        () => new Set<string>(getColumns(t).map((column) => column.id)),
-        [t]
+        () => new Set<string>(COLUMNS.map((column) => column.id)),
+        [COLUMNS]
     );
 
 
     const visibleTasks = React.useMemo(
-        () => COLUMN_STATUSES.flatMap((status) => getColumnTasks(status)),
-        [getColumnTasks],
+        () => COLUMNS.flatMap((column) => getColumnTasks(column.id)),
+        [COLUMNS, getColumnTasks],
     );
     React.useEffect(() => {
         if (!computeSequential || sequentialPhase.current !== 'fired') return;
@@ -529,6 +560,14 @@ export function BoardView() {
     };
 
     const getEmptyState = (status: TaskStatus) => {
+        if (boardColumnsConfig.preset !== 'official') {
+            const column = COLUMNS.find((candidate) => candidate.id === status);
+            return {
+                title: column?.label ?? tFallback(t, 'list.inbox', 'Inbox'),
+                body: getBoardText(language, `empty.${status}` as BoardTextKey),
+                action: tFallback(t, 'common.add', 'Add'),
+            };
+        }
         switch (status) {
             case 'inbox':
                 return {
@@ -577,7 +616,7 @@ export function BoardView() {
                         <div className="flex items-center gap-3">
                             <h2 className="text-2xl font-bold tracking-tight">{t('board.title')}</h2>
                             <span className="text-xs text-muted-foreground">
-                                {filteredTasks.length} {t('common.tasks')}
+                                {visibleTasks.length} {t('common.tasks')}
                             </span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -659,6 +698,8 @@ export function BoardView() {
                                     onQuickAdd={openQuickAdd}
                                     dragLabel={tFallback(t, 'board.dragTask', 'Drag task')}
                                     compact={isDense}
+                                    accentColor={col.color}
+                                    columnCount={COLUMNS.length}
                                 />
                             ))}
 
