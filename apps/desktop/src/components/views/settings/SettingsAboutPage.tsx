@@ -5,6 +5,7 @@ import { useDocumentationLanguage } from '../../../contexts/language-context';
 
 import { cn } from '../../../lib/utils';
 import { SettingsFeedbackModal, type FeedbackSubmitInput } from './SettingsFeedbackModal';
+import { SettingsUpdateCheckToggle } from './SettingsUpdateCheckToggle';
 
 type Labels = {
     version: string;
@@ -115,6 +116,8 @@ export function SettingsAboutPage({
                         </div>
                     </>
                 )}
+                <div className="border-t border-border/50"></div>
+                <SettingsUpdateCheckToggle />
                 {updatesSupported && (<>
                 <div className="border-t border-border/50"></div>
                 <div data-settings-key="checkForUpdates" className="flex justify-between items-center">

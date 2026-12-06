@@ -146,6 +146,7 @@ import {
     normalizeInstallSource,
     type InstallSource,
 } from './lib/update-service';
+import { readUpdateCheckPreference } from './lib/update-check-preference';
 import { getDesktopUpdateTarget, isDesktopUpdateReminderAllowed, isUpdateReminderVersionTrusted } from './lib/desktop-update-targets';
 import { usePomodoroStore } from './store/pomodoro-store';
 import { usePomodoroAlerts } from './hooks/usePomodoroAlerts';
@@ -433,6 +434,7 @@ function App() {
             isEligible: () => {
                 if (!desktopInstallSource) return false;
                 if (!isDesktopUpdateReminderAllowed(desktopInstallSource)) return false;
+                if (!readUpdateCheckPreference().autoCheck) return false;
                 if (ACTIVE_APP_ANNOUNCEMENT) return false;
                 const promptState = readLocalUserPromptState();
                 return shouldCheckUpdateReminder({ nowMs: Date.now(), promptState, updateReminderAllowed: true });
@@ -442,6 +444,7 @@ function App() {
             },
             present: async (signal) => {
                 if (!desktopInstallSource) return false;
+                if (!readUpdateCheckPreference().autoCheck) return false;
                 const { getVersion } = await import('@tauri-apps/api/app');
                 const currentVersion = await getVersion();
                 const info = await checkForUpdates(currentVersion, { installSource: desktopInstallSource });
