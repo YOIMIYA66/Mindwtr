@@ -265,6 +265,33 @@ Thanks to these monthly sponsors for supporting Mindwtr. Companies interested in
 
 ---
 
+## 🧩 本 fork 定制：桌面端可配置看板
+
+> 本节只描述本 fork（`YOIMIYA66/Mindwtr`，分支 `feat/desktop-configurable-board`）的改动；上游 `dongdongbh/Mindwtr` 不包含这些内容。
+
+![可配置看板：任务池 / 执行队列 / 等待·阻塞 / 已完成](docs/board-configurable-columns.png)
+
+### 做了什么
+
+- 桌面端看板由「写死五列」改为**本机可配置**：列标题、显示/隐藏、顺序、颜色都能在「设置 → 看板」里调整，并带实时预览。
+- 默认布局改为四列：**任务池（someday，紫）/ 执行队列（next，蓝）/ 等待·阻塞（waiting，橙）/ 已完成（done，绿）**；收集箱（inbox）列默认隐藏，侧栏入口与底层状态保持不变。
+- 两个一键恢复按钮：**恢复推荐四列**、**恢复官方五列**（官方五列的标题与顺序与上游完全一致）。
+- 配置只写入本机缓存（键 `mindwtr:view:board:columns:v1`），不写任务数据库、不改同步协议；读到异常配置时自动回退到有效默认值。
+- 明确未改动：`TaskStatus` 枚举、数据库 Schema、MCP 接口、GTD 流程、core 看板模型、移动端与原生宿主；未新增第三方依赖、遥测或网络请求。
+
+### 验证
+
+- 单元测试：`board-columns.test.ts`（8 项）、`BoardView.test.tsx`（含 3 项可配置场景）、`board-view-dnd.test.ts`（11 项）全部通过；`tsc` 与改动文件的 ESLint 通过。
+- 原生桌面端实测（便携模式 + 隔离数据）：默认四列、恢复官方五列 / 推荐四列、自定义标题与隐藏列、重启后配置持久化、MCP（18 个工具）均通过；跨列拖拽经人工确认可用。
+- 构建：GitHub Actions Windows runner 产出未签名 `mindwtr.exe` 与 NSIS 安装包，workflow 见 `.github/workflows/board-test-build.yml`。
+
+### 回滚
+
+- 界面：设置 → 看板 → 恢复官方五列（或删除本机缓存键 `mindwtr:view:board:columns:v1`）。
+- 代码：`git checkout v1.3.9`，或反向应用本分支的补丁。
+
+---
+
 <p align="center">
   <sub>Mindwtr™ and the Mindwtr logo are trademarks of the Mindwtr project. Official website: <a href="https://mindwtr.app">mindwtr.app</a></sub>
 </p>
