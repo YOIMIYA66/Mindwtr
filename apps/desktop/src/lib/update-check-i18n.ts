@@ -1,9 +1,3 @@
-/**
- * Desktop-local strings for the automatic update check toggle.
- *
- * Kept out of the shared core locale files on purpose (desktop-only feature,
- * and core locales require full key parity across every language).
- */
 
 export type UpdateCheckTextKey = 'title' | 'desc' | 'aria';
 

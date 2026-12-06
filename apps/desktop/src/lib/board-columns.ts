@@ -1,10 +1,3 @@
-/**
- * Desktop-only board column configuration.
- *
- * This module is intentionally desktop-local: it never touches the task
- * database, the sync protocol, the TaskStatus enum, or the shared core board
- * model used by mobile and the native host contract.
- */
 
 export const BOARD_COLUMN_STATUSES = ['inbox', 'next', 'waiting', 'someday', 'done'] as const;
 
@@ -12,10 +5,8 @@ export type BoardColumnStatus = (typeof BOARD_COLUMN_STATUSES)[number];
 
 export type BoardColumnConfig = {
     status: BoardColumnStatus;
-    /** Custom display title. Empty string means "use the preset default label". */
     title: string;
     visible: boolean;
-    /** Custom accent color as `#rrggbb`. Empty string means "use the theme status color". */
     color: string;
 };
 
@@ -37,7 +28,6 @@ const isBoardColumnStatus = (value: unknown): value is BoardColumnStatus =>
 const cloneColumns = (columns: readonly BoardColumnConfig[]): BoardColumnConfig[] =>
     columns.map((column) => ({ ...column }));
 
-/** Recommended four-column layout: backlog / execution queue / blocked / done, inbox hidden. */
 export const RECOMMENDED_BOARD_COLUMNS: readonly BoardColumnConfig[] = [
     { status: 'someday', title: '', visible: true, color: '#8B5CF6' },
     { status: 'next', title: '', visible: true, color: '#3B82F6' },
@@ -46,7 +36,6 @@ export const RECOMMENDED_BOARD_COLUMNS: readonly BoardColumnConfig[] = [
     { status: 'inbox', title: '', visible: false, color: '' },
 ];
 
-/** Official upstream five-column layout, unchanged. */
 export const OFFICIAL_BOARD_COLUMNS: readonly BoardColumnConfig[] = [
     { status: 'inbox', title: '', visible: true, color: '' },
     { status: 'next', title: '', visible: true, color: '' },
@@ -85,12 +74,6 @@ const sanitizeColumn = (value: unknown): BoardColumnConfig | null => {
 const isPreset = (value: unknown): value is BoardColumnsPreset =>
     value === 'recommended' || value === 'official' || value === 'custom';
 
-/**
- * Accepts any persisted value and always returns a usable configuration.
- * Invalid, duplicated or unknown columns are dropped, missing statuses are
- * appended from the matching preset, and a configuration without any visible
- * column falls back to the recommended default.
- */
 export function sanitizeBoardColumnsConfig(value: unknown): BoardColumnsConfig {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
         return createRecommendedBoardColumnsConfig();

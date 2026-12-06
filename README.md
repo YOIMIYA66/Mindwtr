@@ -80,6 +80,36 @@ A free to-do app built on Getting Things Done (GTD). Works offline, no account n
 
 </div>
 
+## 🧩 本 fork 定制：桌面端可配置看板
+
+> 本节只描述本 fork（`YOIMIYA66/Mindwtr`，`main` 分支）的改动；上游 `dongdongbh/Mindwtr` 不包含这些内容。本 fork 基于上游 `main`（1.4.0 线）构建。
+
+![可配置看板：任务池 / 执行队列 / 等待·阻塞 / 已完成](docs/board-configurable-columns.png)
+
+### 做了什么
+
+- 桌面端看板由「写死五列」改为**本机可配置**：列标题、显示/隐藏、顺序、颜色都能在「设置 → 看板」里调整，并带实时预览。
+- 默认布局改为四列：**任务池（someday，紫）/ 执行队列（next，蓝）/ 等待·阻塞（waiting，橙）/ 已完成（done，绿）**；收集箱（inbox）列默认隐藏，侧栏入口与底层状态保持不变。
+- 两个一键恢复按钮：**恢复推荐四列**、**恢复官方五列**（官方五列的标题与顺序与上游完全一致）。
+- 配置只写入本机缓存（键 `mindwtr:view:board:columns:v1`），不写任务数据库、不改同步协议；读到异常配置时自动回退到有效默认值。
+- 「设置 → 关于」新增 **自动检查更新** 开关（默认开）：关闭后启动时不再检查上游版本、也不再弹更新提醒，手动「检查更新」按钮仍然可用。偏好同样只写本机缓存（键 `mindwtr:update-check:v1`）。
+- 明确未改动：`TaskStatus` 枚举、数据库 Schema、MCP 接口、GTD 流程、core 看板模型、移动端与原生宿主；未新增第三方依赖、遥测或网络请求。
+
+### 验证
+
+- 单元测试：`board-columns.test.ts`（8 项）、`update-check-preference.test.ts`（5 项）、`BoardView.test.tsx`（含 3 项可配置场景）、`board-view-dnd.test.ts`（11 项）全部通过；`tsc` 与改动文件的 ESLint 通过。
+- 原生桌面端实测（便携模式 + 隔离数据）：默认四列、恢复官方五列 / 推荐四列、自定义标题与隐藏列、重启后配置持久化、MCP（18 个工具）均通过；跨列拖拽经人工确认可用。
+- 升级到上游 `main`（1.4.0 线）后复验：四列布局、关于页的自动检查更新开关（关闭后持久化）、MCP 与既有数据均正常。
+- 构建：GitHub Actions Windows runner 产出未签名 `mindwtr.exe` 与 NSIS 安装包，workflow 见 `.github/workflows/board-test-build.yml`（`main` 与定制分支推送都会触发）。
+
+### 回滚
+
+- 界面：设置 → 看板 → 恢复官方五列（或删除本机缓存键 `mindwtr:view:board:columns:v1`）；自动检查更新可在「设置 → 关于」随时重新打开。
+- 代码：切回上游 tag（如 `git checkout v1.3.9`），或反向应用本 fork 的改动。
+- 数据：跨大版本升级后不建议直接降级；如需回退，先用升级前的数据目录备份覆盖 `AppData\Roaming\mindwtr\data`，再换回旧版程序。
+
+---
+
 <div align="center">
   <video src="https://github.com/user-attachments/assets/3682cee5-06fb-40cf-993c-0be383fa6ba5" controls playsinline width="900" aria-label="Try Mindwtr"></video>
   <p><i>Capture, organize, and focus on desktop &amp; mobile</i></p>
@@ -99,6 +129,8 @@ Start with whatever is on your mind, from "plan Mom's birthday" to "learn guitar
 </p>
 
 [All videos on the website](https://docs.mindwtr.app/start/videos) · [YouTube channel](https://www.youtube.com/@mindwtr)
+
+> 视频无法加载？可以在 [官网视频页](https://docs.mindwtr.app/start/videos) 或 [YouTube 频道](https://www.youtube.com/@mindwtr) 观看。
 
 For more about the method, read [GTD in 15 minutes](https://hamberg.no/gtd) or [explore the interactive GTD flowchart](https://docs.mindwtr.app/assets/diagrams/gtd-workflow).
 
@@ -262,36 +294,6 @@ Thanks to these monthly sponsors for supporting Mindwtr. Companies interested in
 <p align="center">
   <sub><a href="https://github.com/jarrydstan">@jarrydstan</a> · <a href="https://github.com/ronmolenda">@ronmolenda</a> · <a href="https://github.com/karl1990">@karl1990</a> · <a href="https://github.com/srijan">@srijan</a> · <a href="https://github.com/davibicudo">@davibicudo</a> · <a href="https://github.com/PLPeeters">@PLPeeters</a> · <a href="https://github.com/NikoScotch">@NikoScotch</a> · <a href="https://github.com/nicopico-dev">@nicopico-dev</a> · <a href="https://github.com/Hillside502">@Hillside502</a> · <a href="https://github.com/alxgda">@alxgda</a> · <a href="https://github.com/TomLisankie">@TomLisankie</a> · <a href="https://github.com/MrSirMangoo">@MrSirMangoo</a></sub>
 </p>
-
----
-
-## 🧩 本 fork 定制：桌面端可配置看板
-
-> 本节只描述本 fork（`YOIMIYA66/Mindwtr`，`main` 分支）的改动；上游 `dongdongbh/Mindwtr` 不包含这些内容。本 fork 基于上游 `main`（1.4.0 线）构建。
-
-![可配置看板：任务池 / 执行队列 / 等待·阻塞 / 已完成](docs/board-configurable-columns.png)
-
-### 做了什么
-
-- 桌面端看板由「写死五列」改为**本机可配置**：列标题、显示/隐藏、顺序、颜色都能在「设置 → 看板」里调整，并带实时预览。
-- 默认布局改为四列：**任务池（someday，紫）/ 执行队列（next，蓝）/ 等待·阻塞（waiting，橙）/ 已完成（done，绿）**；收集箱（inbox）列默认隐藏，侧栏入口与底层状态保持不变。
-- 两个一键恢复按钮：**恢复推荐四列**、**恢复官方五列**（官方五列的标题与顺序与上游完全一致）。
-- 配置只写入本机缓存（键 `mindwtr:view:board:columns:v1`），不写任务数据库、不改同步协议；读到异常配置时自动回退到有效默认值。
-- 「设置 → 关于」新增 **自动检查更新** 开关（默认开）：关闭后启动时不再检查上游版本、也不再弹更新提醒，手动「检查更新」按钮仍然可用。偏好同样只写本机缓存（键 `mindwtr:update-check:v1`）。
-- 明确未改动：`TaskStatus` 枚举、数据库 Schema、MCP 接口、GTD 流程、core 看板模型、移动端与原生宿主；未新增第三方依赖、遥测或网络请求。
-
-### 验证
-
-- 单元测试：`board-columns.test.ts`（8 项）、`update-check-preference.test.ts`（5 项）、`BoardView.test.tsx`（含 3 项可配置场景）、`board-view-dnd.test.ts`（11 项）全部通过；`tsc` 与改动文件的 ESLint 通过。
-- 原生桌面端实测（便携模式 + 隔离数据）：默认四列、恢复官方五列 / 推荐四列、自定义标题与隐藏列、重启后配置持久化、MCP（18 个工具）均通过；跨列拖拽经人工确认可用。
-- 升级到上游 `main`（1.4.0 线）后复验：四列布局、关于页的自动检查更新开关（关闭后持久化）、MCP 与既有数据均正常。
-- 构建：GitHub Actions Windows runner 产出未签名 `mindwtr.exe` 与 NSIS 安装包，workflow 见 `.github/workflows/board-test-build.yml`（`main` 与定制分支推送都会触发）。
-
-### 回滚
-
-- 界面：设置 → 看板 → 恢复官方五列（或删除本机缓存键 `mindwtr:view:board:columns:v1`）；自动检查更新可在「设置 → 关于」随时重新打开。
-- 代码：切回上游 tag（如 `git checkout v1.3.9`），或反向应用本 fork 的改动。
-- 数据：跨大版本升级后不建议直接降级；如需回退，先用升级前的数据目录备份覆盖 `AppData\Roaming\mindwtr\data`，再换回旧版程序。
 
 ---
 

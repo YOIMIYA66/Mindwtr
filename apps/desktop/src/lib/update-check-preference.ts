@@ -1,12 +1,5 @@
 import { getWorkspaceCache } from './workspace-cache';
 
-/**
- * Desktop-local preference for the automatic startup update check.
- *
- * Stored in the workspace cache (localStorage) only: no database, no sync,
- * no shared core change. The manual "Check for updates" button is unaffected.
- */
-
 export const UPDATE_CHECK_PREFERENCE_STORAGE_KEY = 'mindwtr:update-check:v1';
 
 export type UpdateCheckPreference = {
@@ -51,6 +44,5 @@ export function writeUpdateCheckPreference(
             JSON.stringify(sanitizeUpdateCheckPreference(preference)),
         );
     } catch {
-        // Storage quota or sandbox failure: keep the in-memory preference.
     }
 }

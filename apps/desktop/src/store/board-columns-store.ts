@@ -28,7 +28,6 @@ const writePersistedConfig = (config: BoardColumnsConfig) => {
     try {
         storage.setItem(BOARD_COLUMNS_STORAGE_KEY, JSON.stringify(config));
     } catch {
-        // Storage quota or sandbox failure: keep the in-memory configuration.
     }
 };
 

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { useLanguage } from '../../../contexts/language-context';
 import { getUpdateCheckText } from '../../../lib/update-check-i18n';
 import {
     readUpdateCheckPreference,
@@ -9,8 +8,7 @@ import {
 } from '../../../lib/update-check-preference';
 import { Switch } from '../../ui/Switch';
 
-export function SettingsUpdateCheckToggle() {
-    const { language } = useLanguage();
+export function SettingsUpdateCheckToggle({ language }: { language: string }) {
     const [preference, setPreference] = useState<UpdateCheckPreference>(() => readUpdateCheckPreference());
 
     const handleChange = (checked: boolean) => {

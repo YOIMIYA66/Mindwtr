@@ -1,10 +1,3 @@
-/**
- * Desktop-local strings for the configurable board.
- *
- * Kept out of the shared core locale files on purpose: the board configuration
- * is a desktop-only feature, and adding keys to core would force full-parity
- * updates across every shared locale and touch mobile/native surfaces.
- */
 
 export type BoardTextKey =
     | 'column.inbox'

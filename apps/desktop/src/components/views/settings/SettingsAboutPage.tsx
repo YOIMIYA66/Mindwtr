@@ -117,7 +117,7 @@ export function SettingsAboutPage({
                     </>
                 )}
                 <div className="border-t border-border/50"></div>
-                <SettingsUpdateCheckToggle />
+                <SettingsUpdateCheckToggle language={language} />
                 {updatesSupported && (<>
                 <div className="border-t border-border/50"></div>
                 <div data-settings-key="checkForUpdates" className="flex justify-between items-center">
