@@ -11,7 +11,7 @@ import { AttachmentProgressIndicator } from '../AttachmentProgressIndicator';
 import { RichMarkdown } from '../RichMarkdown';
 import { InlineMarkdown } from '../Markdown';
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isImageAttachment } from './task-item-attachment-utils';
 import { AttachmentImage } from './AttachmentImage';
 import { FocusStarIcon } from '../FocusStarIcon';
@@ -272,6 +272,23 @@ export const TaskItemDisplay = memo(function TaskItemDisplay({
     });
     const otherAttachments = visibleAttachments.filter((attachment) => !imageAttachments.includes(attachment));
     const clickTimerRef = useRef<number | null>(null);
+    const overlayActionsRef = useRef<HTMLDivElement | null>(null);
+    const [overlayActionsWidth, setOverlayActionsWidth] = useState(0);
+
+    useLayoutEffect(() => {
+        if (!actionsOverlay) {
+            setOverlayActionsWidth(0);
+            return;
+        }
+        const element = overlayActionsRef.current;
+        if (!element) return;
+        const update = () => setOverlayActionsWidth(element.offsetWidth);
+        update();
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(update);
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, [actionsOverlay]);
     const clearClickTimer = () => {
         if (clickTimerRef.current !== null) {
             window.clearTimeout(clickTimerRef.current);
@@ -839,9 +856,12 @@ export const TaskItemDisplay = memo(function TaskItemDisplay({
                                 "task-item-display__title font-semibold whitespace-normal break-words text-foreground group-hover/content:text-primary transition-colors",
                                 dense ? "text-sm" : "text-base",
                                 taskIsCompleted && "line-through text-muted-foreground",
-                                actionsOverlay && "pr-28",
+                                actionsOverlay && overlayActionsWidth === 0 && "pr-28",
                                 (overlayDragHandle || overlayQuickDone) && "pl-12"
                             )}
+                            style={actionsOverlay && overlayActionsWidth > 0
+                                ? { paddingRight: `${overlayActionsWidth + 8}px` }
+                                : undefined}
                         >
                             {task.title}
                             {!isViewOpen && !showCompactMeta && !isReference && recurrenceLabel && (
@@ -1058,10 +1078,11 @@ export const TaskItemDisplay = memo(function TaskItemDisplay({
 
             {!selectionMode && (
                 <div
+                    ref={overlayActionsRef}
                     data-task-row-ignore-double-click
                     className={cn(
                         "task-item-display__actions relative z-20 flex shrink-0 items-center gap-2",
-                        actionsOverlay && "absolute top-1 right-1 z-10"
+                        actionsOverlay && "absolute top-1 right-1 z-10 rounded-md px-1 transition-colors group-hover:bg-background/85"
                     )}
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={(e) => e.stopPropagation()}
